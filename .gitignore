@@ -1,0 +1,47 @@
+# Binaries
+tfep-gateway
+tfep-gateway.exe
+*.exe
+*.out
+
+# Build artifacts
+/dist/
+/release/
+
+# Private keys — never commit these
+*.pem
+*.bin
+*.key
+!*.example.pem
+
+# Database
+*.db
+*.db-wal
+*.db-shm
+
+# Config with secrets
+config.local.yaml
+
+# Test artifacts
+coverage.out
+coverage.html
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Go
+vendor/
+
+# Node / web frontend
+web/**/node_modules/
+web/**/dist/
+web/**/.vite/
+web/**/package-lock.json
+
+# Claude session data
+.claude/

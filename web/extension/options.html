@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TPT Identity — Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      max-width: 600px; margin: 40px auto; padding: 0 24px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #030712; color: #d1d5db; font-size: 14px; line-height: 1.5;
+    }
+    h1 { font-size: 22px; font-weight: 700; color: #f3f4f6; margin-bottom: 4px; }
+    .subtitle { color: #6b7280; font-size: 13px; margin-bottom: 32px; }
+    section { margin-bottom: 32px; }
+    section h2 {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #6b7280; margin-bottom: 14px;
+      padding-bottom: 8px; border-bottom: 1px solid #1f2937;
+    }
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 500; color: #9ca3af; margin-bottom: 5px; }
+    .hint { font-size: 11px; color: #4b5563; margin-top: 4px; }
+    input[type="text"], input[type="password"] {
+      width: 100%; background: #111827; border: 1px solid #374151; border-radius: 8px;
+      padding: 9px 12px; color: #f3f4f6; font-size: 13px; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: #22c55e; }
+    input::placeholder { color: #374151; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .toggle-label { font-size: 13px; color: #d1d5db; }
+    .toggle-desc { font-size: 11px; color: #4b5563; margin-top: 2px; }
+    .toggle {
+      width: 38px; height: 22px; background: #374151; border-radius: 999px;
+      cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.2s;
+      border: none; outline: none;
+    }
+    .toggle.on { background: #16a34a; }
+    .toggle::after {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      background: #f3f4f6; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s;
+    }
+    .toggle.on::after { transform: translateX(16px); }
+    .actions { display: flex; gap: 12px; align-items: center; }
+    .btn-save {
+      background: #16a34a; border: none; border-radius: 8px;
+      padding: 9px 20px; color: #f3f4f6; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-save:hover { background: #15803d; }
+    .status { font-size: 12px; color: #22c55e; display: none; }
+    .status.show { display: block; }
+    .badge-preview {
+      margin-top: 12px; padding: 12px; background: #111827; border: 1px solid #1f2937;
+      border-radius: 8px;
+    }
+    .badge-preview-title { font-size: 11px; color: #6b7280; margin-bottom: 8px; }
+    .pill {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; margin-right: 6px;
+    }
+    .pill-verified   { background:#14532d33; border:1px solid #16a34a55; color:#22c55e; }
+    .pill-identified { background:#1e3a5f33; border:1px solid #2563eb55; color:#60a5fa; }
+    .pill-unknown    { background:#1f293733; border:1px solid #37415155; color:#9ca3af; }
+  </style>
+</head>
+<body>
+  <h1>TPT Identity Settings</h1>
+  <p class="subtitle">Configure the TPT Identity browser extension</p>
+
+  <section>
+    <h2>Gateway Connection</h2>
+    <div class="field">
+      <label for="registry-url">Registry / Gateway URL</label>
+      <input id="registry-url" type="text" placeholder="http://localhost:8080" />
+      <div class="hint">The base URL of your TFEP gateway API. Used to resolve .tpt names and verify sender identity.</div>
+    </div>
+    <div class="field">
+      <label for="api-key">API Key (optional)</label>
+      <input id="api-key" type="password" placeholder="Leave blank if public or unauthenticated" />
+      <div class="hint">If your gateway requires authentication, enter the Bearer token here. Stored in sync storage.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Badge Behaviour</h2>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Show sender badges in Gmail</div>
+        <div class="toggle-desc">Injects TFEP identity badges next to sender names in Gmail</div>
+      </div>
+      <button class="toggle" id="toggle-gmail" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Show sender badges in Outlook</div>
+        <div class="toggle-desc">Injects TFEP identity badges next to sender names in Outlook Web</div>
+      </div>
+      <button class="toggle" id="toggle-outlook" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Intercept .tpt navigation</div>
+        <div class="toggle-desc">Redirect *.tpt URLs to the resolved gateway address</div>
+      </div>
+      <button class="toggle" id="toggle-nav" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="badge-preview">
+      <div class="badge-preview-title">Badge appearance preview</div>
+      <span class="pill pill-verified">✓ TFEP Verified</span>
+      <span class="pill pill-identified">~ TFEP Identified</span>
+      <span class="pill pill-unknown">? TFEP Unknown</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>About</h2>
+    <p style="font-size:12px;color:#6b7280;line-height:1.7">
+      TPT Identity verifies email senders against the Trust-First Email Protocol (TFEP) registry.
+      Senders with a <span style="color:#22c55e">Verified</span> badge have a registered .tpt name
+      and published DID document. <span style="color:#60a5fa">Identified</span> senders are
+      registered but have not yet deployed a DID document.
+    </p>
+  </section>
+
+  <div class="actions">
+    <button class="btn-save" id="save-btn">Save Settings</button>
+    <span class="status" id="save-status">Settings saved!</span>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

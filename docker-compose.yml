@@ -1,0 +1,21 @@
+services:
+  tfep-gateway:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "2525:2525"   # SMTP inbound (change to "25:25" in production)
+    volumes:
+      - ./config.yaml:/data/config.yaml:ro
+      - ./ed25519.pem:/data/ed25519.pem:ro
+      - ./x25519.bin:/data/x25519.bin:ro
+      - tfep-data:/data
+    environment:
+      - TFEP_DOMAIN=${TFEP_DOMAIN:-example.com}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 2525 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  tfep-data:

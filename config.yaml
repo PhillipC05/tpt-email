@@ -1,0 +1,68 @@
+# TFEP Gateway — annotated configuration
+# All values can be overridden with environment variables prefixed TFEP_
+# e.g. TFEP_DOMAIN=example.com
+
+# The domain this gateway serves. Must match the did:web domain in identity.did.
+domain: "example.com"
+
+smtp:
+  # Address the inbound SMTP server listens on.
+  # Use :25 for production (requires root or CAP_NET_BIND_SERVICE).
+  # Use :2525 for local testing.
+  listen_addr: ":2525"
+
+  # Maximum accepted message size in bytes (default 25 MB).
+  max_msg_bytes: 26214400
+
+tls:
+  # TLS certificate and key for STARTTLS support.
+  # Leave blank to run without TLS (not recommended in production).
+  cert_file: ""
+  key_file: ""
+
+identity:
+  # Your did:web DID. Must match a DNS TXT record at _tfep.<domain>.
+  did: "did:web:example.com"
+
+  # Path to your Ed25519 private key PEM file.
+  # Generate with: tfep-gateway keygen --domain example.com
+  priv_key_file: "ed25519.pem"
+
+  # Path to your X25519 private key (raw 32-byte binary).
+  x25519_file: "x25519.bin"
+
+trust:
+  # Hashcash proof-of-work difficulty required from senders with no permit.
+  # 0 = disabled. 16 = ~65536 hash operations (minimal cost for humans,
+  # expensive for bulk senders). Senders with valid permits are exempt.
+  pow_difficulty: 0
+
+  # How long issued send permits are valid (Go duration string).
+  permit_ttl: "8760h"   # 1 year
+
+  # How long legacy SMTP reputation tokens are valid.
+  reputation_ttl: "720h"  # 30 days
+
+store:
+  # Path to the SQLite database file.
+  path: "tfep.db"
+
+log:
+  # Log verbosity: debug | info | warn | error
+  level: "info"
+
+# Domain registry — lifetime one-time-fee name ownership.
+registry:
+  enabled: false              # set to true to activate
+  tld: "tpt"                  # the new TLD (names resolve as <name>.tpt)
+  dormant_days: 90            # days before undeployed names are flagged dormant
+
+# DNS bridge — resolves .tpt names from the registry, proxies everything else.
+dns_bridge:
+  enabled: false              # set to true alongside registry.enabled
+  listen_addr: ":5353"        # use :53 in production (requires root)
+  upstream: "1.1.1.1:53"     # fallback DNS for non-registry names
+  gateway_ip: ""              # IPv4 returned in A records for registered names
+  gateway_ipv6: ""            # IPv6 returned in AAAA records (optional)
+  ns_hostname: ""             # authoritative NS hostname, e.g. "ns1.tpt." (defaults to ns1.<tld>.)
+  soa_email: ""               # zone admin email as DNS label, e.g. "hostmaster.tpt." (defaults to hostmaster.<tld>.)

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFEP Gateway</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#222}
+header{background:#1a1a2e;color:#fff;padding:1rem 2rem;display:flex;align-items:center;gap:1rem}
+header h1{font-size:1.2rem;font-weight:600}
+header .badge{background:#16213e;padding:.2rem .6rem;border-radius:4px;font-size:.75rem}
+nav{background:#16213e;padding:.5rem 2rem;display:flex;gap:1rem}
+nav a{color:#a0a0c0;text-decoration:none;font-size:.875rem;padding:.25rem .5rem;border-radius:4px}
+nav a:hover,nav a.active{color:#fff;background:#0f3460}
+main{padding:2rem;max-width:1200px;margin:0 auto}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:1rem}
+.card-header{padding:1rem 1.25rem;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+.card-header h2{font-size:1rem;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:.75rem 1rem;font-size:.75rem;text-transform:uppercase;color:#666;border-bottom:2px solid #eee}
+td{padding:.75rem 1rem;border-bottom:1px solid #f0f0f0;font-size:.875rem}
+tr:last-child td{border-bottom:none}
+.tier-verified{background:#dcfce7;color:#166534;padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.tier-identified{background:#dbeafe;color:#1e40af;padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.tier-unknown{background:#fef9c3;color:#854d0e;padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.tier-blocked{background:#fee2e2;color:#991b1b;padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.spoof{background:#fde68a;color:#92400e;padding:.1rem .4rem;border-radius:3px;font-size:.65rem;font-weight:700;margin-left:.4rem}
+.btn{display:inline-block;padding:.35rem .75rem;border:none;border-radius:4px;cursor:pointer;font-size:.8rem;font-weight:500}
+.btn-primary{background:#0f3460;color:#fff}
+.btn-primary:hover{background:#16213e}
+.btn-danger{background:#dc2626;color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-sm{padding:.2rem .5rem;font-size:.75rem}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat{background:#fff;border-radius:8px;padding:1rem 1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.stat .label{font-size:.75rem;color:#666;text-transform:uppercase}
+.stat .value{font-size:1.75rem;font-weight:700;margin-top:.25rem}
+.filters{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.75rem 1rem;background:#f9f9f9;border-bottom:1px solid #eee}
+.filters select,.filters input{padding:.3rem .6rem;border:1px solid #ccc;border-radius:4px;font-size:.8rem}
+.detail-panel{padding:1.25rem}
+.detail-panel .meta{display:grid;grid-template-columns:auto 1fr;gap:.25rem .75rem;font-size:.8rem;margin-bottom:1rem}
+.detail-panel .meta .key{color:#666;font-weight:500}
+.detail-panel .body{background:#f8f8f8;border:1px solid #e5e5e5;border-radius:4px;padding:.75rem;font-family:monospace;font-size:.8rem;white-space:pre-wrap;max-height:300px;overflow-y:auto}
+#notification{position:fixed;bottom:1rem;right:1rem;background:#1a1a2e;color:#fff;padding:.75rem 1.25rem;border-radius:6px;font-size:.875rem;display:none;z-index:100}
+.empty{text-align:center;padding:2rem;color:#999;font-size:.875rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>&#9993; TFEP Gateway</h1>
+  <span class="badge" id="domain-badge">loading…</span>
+</header>
+<nav>
+  <a href="#" class="active" onclick="showTab('inbox',this)">Inbox</a>
+  <a href="#" onclick="showTab('held',this)">Held Queue</a>
+  <a href="#" onclick="showTab('permits',this)">Permits</a>
+  <a href="#" onclick="showTab('contacts',this)">Contacts</a>
+</nav>
+<main>
+  <div class="stats-grid" id="stats-grid"></div>
+  <div id="tab-inbox"></div>
+  <div id="tab-held" style="display:none"></div>
+  <div id="tab-permits" style="display:none"></div>
+  <div id="tab-contacts" style="display:none"></div>
+</main>
+<div id="notification"></div>
+
+<script>
+const API = '/api/v1';
+const KEY = localStorage.getItem('tfep_api_key') || '';
+
+async function apiFetch(path, opts={}) {
+  const headers = {'Content-Type':'application/json'};
+  if (KEY) headers['Authorization'] = 'Bearer '+KEY;
+  const r = await fetch(API+path, {...opts, headers});
+  if (!r.ok) throw new Error(await r.text());
+  if (r.status === 204) return null;
+  return r.json();
+}
+
+function notify(msg) {
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(()=>el.style.display='none', 3000);
+}
+
+function tierBadge(tier) {
+  return `<span class="tier-${tier}">${tier}</span>`;
+}
+
+function ts(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString();
+}
+
+// --- Stats ---
+async function loadStats() {
+  try {
+    const s = await apiFetch('/stats');
+    const grid = document.getElementById('stats-grid');
+    grid.innerHTML = Object.entries(s.by_tier||{}).map(([tier,count])=>
+      `<div class="stat"><div class="label">${tier}</div><div class="value">${count}</div></div>`
+    ).join('');
+    document.getElementById('domain-badge').textContent = s.domain || 'TFEP';
+  } catch(e) {}
+}
+
+// --- Messages ---
+async function loadMessages(tier, containerId) {
+  const container = document.getElementById(containerId);
+  try {
+    const msgs = await apiFetch(`/messages?tier=${tier}`);
+    if (!msgs || msgs.length === 0) {
+      container.innerHTML = '<div class="card"><div class="empty">No messages</div></div>';
+      return;
+    }
+    const rows = msgs.map(m => `
+      <tr>
+        <td>${tierBadge(m.tier)}${m.spoof_warning ? '<span class="spoof">⚠ SPOOF</span>' : ''}</td>
+        <td>${escHtml(m.sender_domain||m.sender_did||'?')}</td>
+        <td>${escHtml(m.subject||'(no subject)')}</td>
+        <td>${escHtml(m.message_type)}</td>
+        <td>${ts(m.received_at)}</td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="viewMessage('${m.id}')">View</button>
+          ${tier!=='verified'?`<button class="btn btn-sm" style="background:#059669;color:#fff;margin-left:.25rem" onclick="releaseMessage('${m.id}')">Release</button>`:''}
+          <button class="btn btn-danger btn-sm" style="margin-left:.25rem" onclick="deleteMessage('${m.id}','${containerId}','${tier}')">&#x1F5D1;</button>
+        </td>
+      </tr>`).join('');
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-header"><h2>${tier==='verified'?'Verified Inbox':'Held Queue'} (${msgs.length})</h2></div>
+        <table><thead><tr><th>Tier</th><th>From</th><th>Subject</th><th>Type</th><th>Received</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+  } catch(e) { container.innerHTML = `<div class="card"><div class="empty">Error: ${e.message}</div></div>`; }
+}
+
+async function viewMessage(id) {
+  const msg = await apiFetch(`/messages/${id}`);
+  const spoof = msg.spoof_warning ? '<span class="spoof">⚠ DISPLAY-NAME SPOOF DETECTED</span> ' : '';
+  const html = `
+    <div class="card" style="margin-top:1rem">
+      <div class="card-header">
+        <h2>${spoof}${escHtml(msg.subject||'(no subject)')} ${tierBadge(msg.tier)}</h2>
+        <button class="btn btn-primary btn-sm" onclick="closeDetail()">&#x2715; Close</button>
+      </div>
+      <div class="detail-panel">
+        <div class="meta">
+          <span class="key">From DID</span><span>${escHtml(msg.sender_did||'—')}</span>
+          <span class="key">Recipient DID</span><span>${escHtml(msg.recipient_did||'—')}</span>
+          <span class="key">Type</span><span>${escHtml(msg.message_type)}</span>
+          <span class="key">Received</span><span>${ts(msg.received_at)}</span>
+          <span class="key">Thread ID</span><span><code>${escHtml(msg.thread_id||'—')}</code></span>
+        </div>
+        <div class="body">${escHtml(msg.tfep_envelope||'(no TFEP envelope — legacy SMTP message)')}</div>
+      </div>
+    </div>`;
+  const detail = document.createElement('div');
+  detail.id = 'message-detail';
+  detail.innerHTML = html;
+  document.querySelector('main').prepend(detail);
+}
+
+function closeDetail() {
+  const d = document.getElementById('message-detail');
+  if (d) d.remove();
+}
+
+async function releaseMessage(id) {
+  await apiFetch(`/messages/${id}/release`, {method:'POST'});
+  notify('Message released and permit issued');
+  loadStats();
+  reloadCurrentTab();
+}
+
+async function deleteMessage(id, containerId, tier) {
+  if (!confirm('Delete this message?')) return;
+  await apiFetch(`/messages/${id}`, {method:'DELETE'});
+  notify('Message deleted');
+  loadMessages(tier, containerId);
+  loadStats();
+}
+
+// --- Permits ---
+async function loadPermits() {
+  const container = document.getElementById('tab-permits');
+  try {
+    const permits = await apiFetch('/permits');
+    if (!permits || permits.length === 0) {
+      container.innerHTML = '<div class="card"><div class="empty">No active permits</div></div>';
+      return;
+    }
+    const rows = permits.map(p => `
+      <tr>
+        <td><code>${escHtml(p.id.substring(0,8))}…</code></td>
+        <td>${escHtml(p.grantee_did)}</td>
+        <td>${ts(p.issued_at)}</td>
+        <td>${ts(p.expires_at)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="revokePermit('${p.id}')">Revoke</button></td>
+      </tr>`).join('');
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-header"><h2>Active Permits (${permits.length})</h2></div>
+        <table><thead><tr><th>ID</th><th>Grantee DID</th><th>Issued</th><th>Expires</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+  } catch(e) { container.innerHTML = `<div class="card"><div class="empty">Error: ${e.message}</div></div>`; }
+}
+
+async function revokePermit(id) {
+  await apiFetch(`/permits/${id}`, {method:'DELETE'});
+  notify('Permit revoked');
+  loadPermits();
+}
+
+// --- Contacts ---
+async function loadContacts() {
+  const container = document.getElementById('tab-contacts');
+  try {
+    const contacts = await apiFetch('/contacts');
+    const addForm = `
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-header"><h2>Add Contact</h2></div>
+        <div style="padding:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+          <input id="c-did" placeholder="did:web:example.com" style="flex:2;min-width:200px;padding:.35rem .6rem;border:1px solid #ccc;border-radius:4px;font-size:.875rem">
+          <input id="c-name" placeholder="Display name" style="flex:1;min-width:140px;padding:.35rem .6rem;border:1px solid #ccc;border-radius:4px;font-size:.875rem">
+          <button class="btn btn-primary" onclick="addContact()">Add</button>
+        </div>
+      </div>`;
+    if (!contacts || contacts.length === 0) {
+      container.innerHTML = addForm + '<div class="card"><div class="empty">No contacts</div></div>';
+      return;
+    }
+    const rows = contacts.map(c => `
+      <tr>
+        <td>${escHtml(c.display_name||'—')}</td>
+        <td>${escHtml(c.did)}</td>
+        <td>${ts(c.added_at)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteContact('${c.id}')">Remove</button></td>
+      </tr>`).join('');
+    container.innerHTML = addForm + `
+      <div class="card">
+        <div class="card-header"><h2>Contacts (${contacts.length})</h2></div>
+        <table><thead><tr><th>Name</th><th>DID</th><th>Added</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+  } catch(e) { container.innerHTML = `<div class="card"><div class="empty">Error: ${e.message}</div></div>`; }
+}
+
+async function addContact() {
+  const did = document.getElementById('c-did').value.trim();
+  const name = document.getElementById('c-name').value.trim();
+  if (!did) { notify('DID is required'); return; }
+  await apiFetch('/contacts', {method:'POST', body: JSON.stringify({did, display_name:name})});
+  notify('Contact added');
+  loadContacts();
+}
+
+async function deleteContact(id) {
+  await apiFetch(`/contacts/${id}`, {method:'DELETE'});
+  notify('Contact removed');
+  loadContacts();
+}
+
+// --- Tabs ---
+let currentTab = 'inbox';
+function showTab(tab, el) {
+  document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+  if (el) el.classList.add('active');
+  ['inbox','held','permits','contacts'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'':'none';
+  });
+  currentTab = tab;
+  loadTab(tab);
+}
+
+function loadTab(tab) {
+  closeDetail();
+  if (tab==='inbox') loadMessages('verified','tab-inbox');
+  else if (tab==='held') loadMessages('unknown','tab-held');
+  else if (tab==='permits') loadPermits();
+  else if (tab==='contacts') loadContacts();
+}
+
+function reloadCurrentTab() { loadTab(currentTab); }
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+loadStats();
+loadMessages('verified','tab-inbox');
+setInterval(()=>{ loadStats(); reloadCurrentTab(); }, 30000);
+</script>
+</body>
+</html>

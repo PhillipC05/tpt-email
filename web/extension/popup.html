@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TPT Identity</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #030712;
+      color: #f3f4f6;
+      font-size: 13px;
+    }
+    header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; border-bottom: 1px solid #1f2937;
+      background: #111827;
+    }
+    .logo {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #22c55e; display: flex; align-items: center;
+      justify-content: center; font-weight: 700; color: #030712; font-size: 13px;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 14px; font-weight: 600; }
+    header p { font-size: 11px; color: #6b7280; margin-top: 1px; }
+    section { padding: 14px 16px; border-bottom: 1px solid #1f2937; }
+    label { display: block; font-size: 11px; color: #9ca3af; margin-bottom: 5px; }
+    input {
+      width: 100%; background: #111827; border: 1px solid #374151;
+      border-radius: 6px; padding: 7px 10px; color: #f3f4f6;
+      font-size: 12px; outline: none;
+    }
+    input:focus { border-color: #22c55e; }
+    button {
+      margin-top: 8px; width: 100%; background: #166534;
+      border: none; border-radius: 6px; padding: 7px;
+      color: #f3f4f6; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    button:hover { background: #15803d; }
+    #result {
+      margin-top: 10px; padding: 10px; border-radius: 6px;
+      background: #111827; border: 1px solid #1f2937;
+      font-size: 11px; display: none;
+    }
+    #result.show { display: block; }
+    .field { display: flex; gap: 6px; margin-bottom: 4px; }
+    .field-label { color: #6b7280; flex-shrink: 0; width: 56px; }
+    .field-value { color: #d1d5db; word-break: break-all; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; margin-bottom: 8px;
+    }
+    .verified { background: #14532d33; border: 1px solid #16a34a55; color: #22c55e; }
+    .unknown  { background: #1f293733; border: 1px solid #37415155; color: #9ca3af; }
+    .error    { background: #450a0a33; border: 1px solid #7f1d1d55; color: #f87171; }
+    footer { padding: 10px 16px; }
+    footer a { color: #22c55e; font-size: 11px; text-decoration: none; }
+    .settings-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: flex-end; }
+    .settings-row input { flex: 1; }
+    .settings-row button { width: auto; margin: 0; padding: 7px 10px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">T</div>
+    <div>
+      <h1>TPT Identity</h1>
+      <p>Verify .tpt names and TFEP senders</p>
+    </div>
+  </header>
+
+  <section>
+    <label for="lookup-input">Resolve a name or DID</label>
+    <input id="lookup-input" type="text" placeholder="alice or did:web:alice.tpt" />
+    <button id="lookup-btn">Look up</button>
+    <div id="result"></div>
+  </section>
+
+  <section>
+    <label>Registry API endpoint</label>
+    <div class="settings-row">
+      <input id="registry-url" type="text" placeholder="http://localhost:8080" />
+      <button id="save-btn">Save</button>
+    </div>
+    <div id="save-status" style="font-size:11px;color:#22c55e;display:none;">Saved!</div>
+  </section>
+
+  <footer style="display:flex;justify-content:space-between;align-items:center;">
+    <a href="#" id="open-registry">Open Registry →</a>
+    <a href="#" id="open-settings" style="color:#6b7280;">Settings</a>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
